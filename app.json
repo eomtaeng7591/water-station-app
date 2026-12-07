@@ -13,8 +13,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.purefect.waterstation",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "NSAppTransportSecurity": {
-          "NSAllowsArbitraryLoads": true
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
         }
       }
     },

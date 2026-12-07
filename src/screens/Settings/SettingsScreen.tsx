@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, ScrollView, Modal,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Linking,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { supabase } from '../../services/supabase';
 import { settingsService } from '../../services/settingsService';
 import { pinService } from '../../services/pinService';
 import { staffService } from '../../services/staffService';
@@ -15,6 +17,10 @@ import { StoreMember } from '../../types';
 import NotificationSettings from './NotificationSettings';
 import PinLockScreen from '../Auth/PinLockScreen';
 import { showAlert } from '../../utils/alert';
+
+const PRIVACY_URL = 'https://watershop-platform.vercel.app/privacy';
+const SUPPORT_URL = 'https://watershop-platform.vercel.app/support';
+const SUPPORT_EMAIL = 'etline226@gmail.com';
 
 export default function SettingsScreen({ onLogout }: { onLogout?: () => void }) {
   const navigation = useNavigation<any>();
@@ -181,6 +187,31 @@ export default function SettingsScreen({ onLogout }: { onLogout?: () => void }) 
     } finally {
       setTargetLoading(false);
     }
+  };
+
+  const handleDeleteAccount = () => {
+    showAlert(
+      'Delete Account',
+      'This will request permanent deletion of your account and its data. We will process it within 30 days and confirm by email.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Request Deletion',
+          style: 'destructive',
+          onPress: async () => {
+            const { data } = await supabase.auth.getUser();
+            const email = data.user?.email ?? '';
+            const subject = encodeURIComponent('Account deletion request');
+            const body = encodeURIComponent(`Please delete my Purefect Water Station account.\n\nAccount email: ${email}`);
+            try {
+              await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`);
+            } catch {
+              showAlert('Delete Account', `Please email ${SUPPORT_EMAIL} from ${email || 'your account email'} to request deletion.`);
+            }
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -428,13 +459,26 @@ export default function SettingsScreen({ onLogout }: { onLogout?: () => void }) 
           </TouchableOpacity>
         )}
 
+        {/* Account & Legal */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account & Legal</Text>
+          <TouchableOpacity style={styles.infoRow} onPress={() => Linking.openURL(PRIVACY_URL)}>
+            <Text style={styles.infoKey}>Privacy Policy</Text><Text style={styles.infoVal}>›</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.infoRow} onPress={() => Linking.openURL(SUPPORT_URL)}>
+            <Text style={styles.infoKey}>Support</Text><Text style={styles.infoVal}>›</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.infoRow} onPress={handleDeleteAccount}>
+            <Text style={[styles.infoKey, { color: COLORS.danger }]}>Delete Account</Text><Text style={styles.infoVal}>›</Text>
+          </TouchableOpacity>
+        </View>
+
         {/* App Info */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>App Info</Text>
           <View style={styles.infoRow}><Text style={styles.infoKey}>App Name</Text><Text style={styles.infoVal}>Purefect Water Station</Text></View>
-          <View style={styles.infoRow}><Text style={styles.infoKey}>Version</Text><Text style={styles.infoVal}>v1.1.0</Text></View>
+          <View style={styles.infoRow}><Text style={styles.infoKey}>Version</Text><Text style={styles.infoVal}>v{Constants.expoConfig?.version}</Text></View>
           <View style={styles.infoRow}><Text style={styles.infoKey}>Platform</Text><Text style={styles.infoVal}>iOS / Android</Text></View>
-          <View style={styles.infoRow}><Text style={styles.infoKey}>Database</Text><Text style={styles.infoVal}>MariaDB</Text></View>
         </View>
       </ScrollView>
       </KeyboardAvoidingView>
