@@ -315,7 +315,7 @@ fi
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				CODE_SIGN_ENTITLEMENTS = PurefectWaterStation/PurefectWaterStation.entitlements;
 			};
 			name = Debug;
@@ -344,7 +344,7 @@ fi
 				SWIFT_OBJC_BRIDGING_HEADER = "PurefectWaterStation/PurefectWaterStation-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				CODE_SIGN_ENTITLEMENTS = PurefectWaterStation/PurefectWaterStation.entitlements;
 			};
 			name = Release;

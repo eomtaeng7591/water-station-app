@@ -202,7 +202,7 @@ export default function SettingsScreen({ onLogout }: { onLogout?: () => void }) 
             const { data } = await supabase.auth.getUser();
             const email = data.user?.email ?? '';
             const subject = encodeURIComponent('Account deletion request');
-            const body = encodeURIComponent(`Please delete my Purefect Water Station account.\n\nAccount email: ${email}`);
+            const body = encodeURIComponent(`Please delete my JOY Drop account.\n\nAccount email: ${email}`);
             try {
               await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`);
             } catch {
@@ -476,7 +476,7 @@ export default function SettingsScreen({ onLogout }: { onLogout?: () => void }) 
         {/* App Info */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>App Info</Text>
-          <View style={styles.infoRow}><Text style={styles.infoKey}>App Name</Text><Text style={styles.infoVal}>Purefect Water Station</Text></View>
+          <View style={styles.infoRow}><Text style={styles.infoKey}>App Name</Text><Text style={styles.infoVal}>JOY Drop</Text></View>
           <View style={styles.infoRow}><Text style={styles.infoKey}>Version</Text><Text style={styles.infoVal}>v{Constants.expoConfig?.version}</Text></View>
           <View style={styles.infoRow}><Text style={styles.infoKey}>Platform</Text><Text style={styles.infoVal}>iOS / Android</Text></View>
         </View>

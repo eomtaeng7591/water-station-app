@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Purefect Water Station",
+    "name": "JOY Drop",
     "slug": "water-station-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,7 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.purefect.waterstation",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,

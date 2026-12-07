@@ -38,7 +38,7 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
         <View style={styles.logoBox}>
           <Text style={styles.logo}>💧</Text>
-          <Text style={styles.appName}>Purefect Water Station</Text>
+          <Text style={styles.appName}>JOY Drop</Text>
           <Text style={styles.sub}>Admin Login</Text>
         </View>
 
