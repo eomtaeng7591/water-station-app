@@ -466,7 +466,7 @@ export default function OrderScreen() {
               <TouchableOpacity
                 key={t}
                 style={[styles.typeBtn, orderType === t && styles.typeBtnActive]}
-                onPress={() => { setOrderType(t); setSelectedCustomer(null); setCreditFlowActive(false); setSelectedContainerType(null); setUseLegacyPrice(false); }}
+                onPress={() => { if (t !== orderType) setQuantity(''); setOrderType(t); setSelectedCustomer(null); setCreditFlowActive(false); setSelectedContainerType(null); setUseLegacyPrice(false); }}
               >
                 <Text style={[styles.typeBtnText, orderType === t && styles.typeBtnTextActive]}>
                   {t === 'WALK-IN' ? '🚶 WALK-IN' : '🏍️ DELIVERY'}
@@ -585,7 +585,7 @@ export default function OrderScreen() {
               <View style={styles.containerChipRow}>
                 <TouchableOpacity
                   style={[styles.containerChip, !selectedContainerType && styles.containerChipActive]}
-                  onPress={() => setSelectedContainerType(null)}
+                  onPress={() => { if (selectedContainerType) setQuantity(''); setSelectedContainerType(null); }}
                 >
                   <Text style={[styles.containerChipText, !selectedContainerType && styles.containerChipTextActive]}>
                     Store Price
@@ -598,7 +598,7 @@ export default function OrderScreen() {
                     <TouchableOpacity
                       key={ct.container_type_id}
                       style={[styles.containerChip, active && styles.containerChipActive]}
-                      onPress={() => setSelectedContainerType(ct)}
+                      onPress={() => { if (!active) setQuantity(''); setSelectedContainerType(ct); }}
                     >
                       <Text style={[styles.containerChipText, active && styles.containerChipTextActive]}>
                         {ct.label}{price !== null ? ` · ₱${price}` : ''}

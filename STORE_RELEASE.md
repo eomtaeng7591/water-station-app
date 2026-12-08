@@ -44,7 +44,11 @@
 ## 3. 심사용 준비물
 
 - [x] **개인정보처리방침 URL**: `https://watershop-platform.vercel.app/privacy` (양쪽 스토어에 입력)
-- [ ] **심사용 데모 계정** — 데모 매장(`00000000-0000-0000-0000-000000000001`)에 연결된 전용 계정. 실제 매장 데이터가 보이지 않게
+- [ ] **심사용 데모 계정** `appreview@joydrop.ph` — 심사 전용 매장 "JOY Drop Demo Store"(`00000000-0000-0000-0000-0000000000a1`)의 `store_owner`. 실제 매장 데이터가 보이지 않게 기존 `…0001` 매장은 쓰지 않음
+  1. ✅ Supabase › Authentication › Users › Add user (Auto Confirm 체크) — 2026-12-08 생성
+  2. ✅ SQL Editor에서 매장·`system_settings`·데모 고객 생성 후 `public.users`를 `store_owner` + 위 매장으로 연결
+  3. 앱에서 데모 주문 몇 건 입력 (대시보드·스크린샷용)
+  4. 심사 후 비밀번호 변경 또는 계정 정지
 - [x] **계정 삭제** — 설정 › Delete Account (요청 방식). 심사에서 "앱 안에서 즉시 삭제"를 요구하면 aquashop에 삭제 API를 추가해 자동 처리로 바꿀 것
 - [ ] 삭제 요청 메일(`etline226@gmail.com`)이 오면 30일 안에 Supabase Authentication › Users에서 삭제
 - [ ] Google Play: 데이터 보안(Data safety) 설문, 콘텐츠 등급 설문, 타깃 연령, 앱 액세스(데모 계정 기재)
