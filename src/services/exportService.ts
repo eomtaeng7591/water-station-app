@@ -4,6 +4,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { orderService } from './orderService';
 import { reportService } from './reportService';
 import { creditService } from './creditService';
+import { supabase } from './supabase';
 
 interface ExportOrder {
   receipt_no: string;
@@ -266,25 +267,85 @@ export async function exportDailyPDF(date: string): Promise<void> {
   });
 }
 
+interface MonthlyPayDay { cash: number; gcash: number; maya: number; credit: number; collected: number }
+
+/** Per-day payment-method totals and credit collections for one month (local dates). */
+async function fetchMonthlyPayments(year: number, month: number) {
+  const startIso = new Date(year, month - 1, 1).toISOString();
+  const endIso = new Date(year, month, 1).toISOString();
+  const [ordersRes, collectRes, owed] = await Promise.all([
+    supabase.from('orders').select('total_amount, ordered_at, payments(method)').gte('ordered_at', startIso).lt('ordered_at', endIso),
+    supabase.from('credit_payments').select('amount, paid_at').gte('paid_at', startIso).lt('paid_at', endIso),
+    creditService.getOutstandingWithNames(),
+  ]);
+  if (ordersRes.error) throw new Error(ordersRes.error.message);
+  if (collectRes.error) throw new Error(collectRes.error.message);
+
+  const byDate = new Map<string, MonthlyPayDay>();
+  const day = (iso: string) => {
+    const d = new Date(iso);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let e = byDate.get(key);
+    if (!e) { e = { cash: 0, gcash: 0, maya: 0, credit: 0, collected: 0 }; byDate.set(key, e); }
+    return e;
+  };
+  (ordersRes.data ?? []).forEach((r: any) => {
+    const amt = Number(r.total_amount ?? 0);
+    const method = Array.isArray(r.payments) ? r.payments[0]?.method : r.payments?.method;
+    const e = day(r.ordered_at);
+    if (method === 'cash') e.cash += amt;
+    else if (method === 'gcash') e.gcash += amt;
+    else if (method === 'maya') e.maya += amt;
+    else if (method === 'credit') e.credit += amt;
+  });
+  (collectRes.data ?? []).forEach((r: any) => { day(r.paid_at).collected += Number(r.amount ?? 0); });
+
+  const totals = { cash: 0, gcash: 0, maya: 0, credit: 0, collected: 0 };
+  byDate.forEach(e => {
+    totals.cash += e.cash; totals.gcash += e.gcash; totals.maya += e.maya;
+    totals.credit += e.credit; totals.collected += e.collected;
+  });
+  return { byDate, totals, owed };
+}
+
 export async function exportMonthlyCSV(year: number, month: number): Promise<void> {
-  const data = await reportService.getMonthlyStats(year, month);
+  const [data, pay] = await Promise.all([reportService.getMonthlyStats(year, month), fetchMonthlyPayments(year, month)]);
   const monthLabel = `${year}-${String(month).padStart(2, '0')}`;
+  const t = pay.totals;
+  const received = t.cash + t.gcash + t.maya;
 
   const lines = [
-    'Date,Walk-in,Delivery,Total',
-    ...data.days.map(d =>
-      [
+    'Date,Walk-in,Delivery,Total Sales,Credit (unpaid),Credit Collected,Money In',
+    ...data.days.map(d => {
+      const p = pay.byDate.get(d.date);
+      const credit = p?.credit ?? 0, collected = p?.collected ?? 0;
+      return [
         d.date,
         Number(d.walkin_sales).toFixed(2),
         Number(d.delivery_sales).toFixed(2),
         Number(d.daily_total).toFixed(2),
-      ].join(',')
-    ),
+        credit.toFixed(2),
+        collected.toFixed(2),
+        (Number(d.daily_total) - credit + collected).toFixed(2),
+      ].join(',');
+    }),
     '',
     `Month,${monthLabel}`,
     `Walk-in Total,${Number(data.walkin_total).toFixed(2)}`,
     `Delivery Total,${Number(data.delivery_total).toFixed(2)}`,
-    `Grand Total,${Number(data.grand_total_sales).toFixed(2)}`,
+    `Cash Total,${t.cash.toFixed(2)}`,
+    `GCash Total,${t.gcash.toFixed(2)}`,
+    `Maya Total,${t.maya.toFixed(2)}`,
+    `Credit (unpaid) Total,${t.credit.toFixed(2)}`,
+    `Grand Total (sales),${Number(data.grand_total_sales).toFixed(2)}`,
+    `Received from this month's sales,${received.toFixed(2)}`,
+    `Credit collected this month,${t.collected.toFixed(2)}`,
+    `Total money in,${(received + t.collected).toFixed(2)}`,
+    '',
+    `"Outstanding Credit (as of ${new Date().toLocaleString('en-US')})"`,
+    'Customer,Balance',
+    ...(pay.owed.length ? pay.owed.map(c => `"${c.customer_name}",${c.balance.toFixed(2)}`) : ['(none),0.00']),
+    `Total Outstanding,${pay.owed.reduce((s, c) => s + c.balance, 0).toFixed(2)}`,
   ];
 
   const fileUri = `${FileSystem.documentDirectory}PurefectMonthly_${monthLabel}.csv`;
@@ -299,27 +360,53 @@ export async function exportMonthlyCSV(year: number, month: number): Promise<voi
 }
 
 export async function exportMonthlyPDF(year: number, month: number): Promise<void> {
-  const data = await reportService.getMonthlyStats(year, month);
+  const [data, pay] = await Promise.all([reportService.getMonthlyStats(year, month), fetchMonthlyPayments(year, month)]);
+  const t = pay.totals;
+  const received = t.cash + t.gcash + t.maya;
+  const owedTotal = pay.owed.reduce((s, c) => s + c.balance, 0);
+  const exportedAt = new Date().toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+  const owedHtml = pay.owed.length
+    ? pay.owed.map(c => `<tr><td>${esc(c.customer_name)}</td><td style="text-align:right;font-weight:600;color:#993556">${peso(c.balance)}</td></tr>`).join('')
+    : `<tr><td colspan="2" class="muted">No outstanding credit</td></tr>`;
   const monthName = new Date(year, month - 1, 1).toLocaleDateString('en-US', {
     year: 'numeric', month: 'long',
   });
   const monthLabel = `${year}-${String(month).padStart(2, '0')}`;
 
-  const activeDays = data.days.filter(d => Number(d.daily_total) > 0);
+  // Days with sales or with credit repayments both belong in the table.
+  const activeDays = data.days.filter(d => Number(d.daily_total) > 0 || (pay.byDate.get(d.date)?.collected ?? 0) > 0);
   const rowsHtml = activeDays.length
-    ? activeDays.map((d, i) => `
+    ? activeDays.map((d, i) => {
+      const p = pay.byDate.get(d.date);
+      const credit = p?.credit ?? 0, collected = p?.collected ?? 0;
+      return `
       <tr style="background:${i % 2 === 0 ? '#fff' : '#f9fafb'}">
         <td>${new Date(d.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</td>
-        <td style="text-align:right">&#8369;${Number(d.walkin_sales).toLocaleString()}</td>
-        <td style="text-align:right">&#8369;${Number(d.delivery_sales).toLocaleString()}</td>
-        <td style="text-align:right;font-weight:600">&#8369;${Number(d.daily_total).toLocaleString()}</td>
-      </tr>`).join('')
-    : `<tr><td colspan="4" style="text-align:center;color:#999;padding:24px">No sales this month</td></tr>`;
+        <td style="text-align:right">${peso(Number(d.walkin_sales))}</td>
+        <td style="text-align:right">${peso(Number(d.delivery_sales))}</td>
+        <td style="text-align:right;font-weight:600">${peso(Number(d.daily_total))}</td>
+        <td style="text-align:right;color:#993556">${credit > 0 ? '&minus; ' + peso(credit) : '&ndash;'}</td>
+        <td style="text-align:right">${collected > 0 ? '+ ' + peso(collected) : '&ndash;'}</td>
+        <td style="text-align:right;font-weight:600;color:#1D9E75">${peso(Number(d.daily_total) - credit + collected)}</td>
+      </tr>`;
+    }).join('')
+    : `<tr><td colspan="7" style="text-align:center;color:#999;padding:24px">No sales this month</td></tr>`;
 
   const html = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"/>
 <style>
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font-family:-apple-system,Arial,sans-serif;margin:0;padding:28px;color:#1a1a1a;font-size:13px}
+  h2{font-size:14px;margin:22px 0 8px;color:#1a1a1a}
+  .muted{color:#999;text-align:center;padding:12px}
+  .money{width:100%;border-collapse:collapse;margin:0}
+  .money td{border-bottom:1px solid #eee;padding:8px 10px;font-size:13px}
+  .money td:last-child{text-align:right;font-weight:600}
+  .money .minus td{color:#993556}
+  .money .total td{border-top:2px solid #1D9E75;border-bottom:none;font-size:15px;font-weight:700;color:#1D9E75}
+  .owed th{background:#f3f4f6;color:#444}
+  .card.credit .val{color:#993556}
+  tbody td:first-child{white-space:nowrap}
   .hdr{text-align:center;margin-bottom:24px}
   .hdr h1{color:#1D9E75;margin:0 0 4px;font-size:22px}
   .hdr p{color:#666;margin:0}
@@ -344,18 +431,42 @@ export async function exportMonthlyPDF(year: number, month: number): Promise<voi
     <th>Date</th>
     <th style="text-align:right">Walk-in</th>
     <th style="text-align:right">Delivery</th>
-    <th style="text-align:right">Total</th>
+    <th style="text-align:right">Sales</th>
+    <th style="text-align:right">Credit<br/>(unpaid)</th>
+    <th style="text-align:right">Credit<br/>Collected</th>
+    <th style="text-align:right">Money In</th>
   </tr></thead>
   <tbody>${rowsHtml}</tbody>
 </table>
 <div class="grid">
-  <div class="card"><div class="lbl">Walk-in Total</div><div class="val">&#8369;${Number(data.walkin_total).toLocaleString()}</div></div>
-  <div class="card"><div class="lbl">Delivery Total</div><div class="val">&#8369;${Number(data.delivery_total).toLocaleString()}</div></div>
+  <div class="card"><div class="lbl">Walk-in Total</div><div class="val">${peso(Number(data.walkin_total))}</div></div>
+  <div class="card"><div class="lbl">Delivery Total</div><div class="val">${peso(Number(data.delivery_total))}</div></div>
+</div>
+<div class="grid" style="margin-top:10px">
+  <div class="card"><div class="lbl">Cash</div><div class="val">${peso(t.cash)}</div></div>
+  <div class="card"><div class="lbl">GCash</div><div class="val">${peso(t.gcash)}</div></div>
+  <div class="card"><div class="lbl">Maya</div><div class="val">${peso(t.maya)}</div></div>
+  <div class="card credit"><div class="lbl">Credit (unpaid)</div><div class="val">${peso(t.credit)}</div></div>
 </div>
 <div class="grand">
-  <div class="lbl">MONTHLY TOTAL</div>
-  <div class="val">&#8369;${Number(data.grand_total_sales).toLocaleString()}</div>
+  <div class="lbl">MONTHLY TOTAL (SALES)</div>
+  <div class="val">${peso(Number(data.grand_total_sales))}</div>
 </div>
+
+<h2>Money Received</h2>
+<table class="money">
+  <tr><td>Monthly total (sales)</td><td>${peso(Number(data.grand_total_sales))}</td></tr>
+  <tr class="minus"><td>Less: sold on credit, not yet paid</td><td>&minus; ${peso(t.credit)}</td></tr>
+  <tr><td>Received from this month's sales (Cash + GCash + Maya)</td><td>${peso(received)}</td></tr>
+  <tr><td>Plus: credit collected this month</td><td>+ ${peso(t.collected)}</td></tr>
+  <tr class="total"><td>Total money in</td><td>${peso(received + t.collected)}</td></tr>
+</table>
+
+<h2>Outstanding Credit</h2>
+<table class="owed"><thead><tr><th>Customer</th><th style="text-align:right">Balance</th></tr></thead><tbody>${owedHtml}
+  <tr><td style="font-weight:700">Total</td><td style="text-align:right;font-weight:700;color:#993556">${peso(owedTotal)}</td></tr>
+</tbody></table>
+<div style="font-size:10px;color:#999;margin-top:4px">As of ${exportedAt}</div>
 </body></html>`;
 
   const { uri } = await Print.printToFileAsync({ html, base64: false });
