@@ -1,6 +1,8 @@
 # 스토어 출시 체크리스트 (App Store · Google Play)
 
-앱: **JOY Drop** · 번들/패키지 ID `com.purefect.waterstation` · Expo SDK 57 (bare: `ios/`, `android/` 커밋됨)
+앱: **JOY Drop** · iOS 번들 ID `com.joydrop.waterstation` · Android 패키지 `com.purefect.waterstation` · Expo SDK 57 (bare: `ios/`, `android/` 커밋됨)
+
+> 스토어 입력 문구·심사 메모·개인정보 설문 답은 **[STORE_LISTING.md](STORE_LISTING.md)** 에 정리돼 있음.
 
 ## 0. 코드에 이미 반영된 것
 
@@ -34,11 +36,11 @@
 
 ## 2. 계정 (개인 명의)
 
-- [ ] Apple Developer Program 가입 (연 $99, 개인)
-- [ ] App Store Connect에서 앱 생성 (이름 JOY Drop, 번들 ID `com.purefect.waterstation`)
+- [x] Apple Developer Program 가입 (연 $99, 개인) — Team ID `4UQJ427Q27`
+- [x] App Store Connect에서 앱 생성 — "JOY Drop Water station", Apple ID `6844414338`, SKU `joydrop-waterstation` (이름 JOY Drop, 번들 ID `com.joydrop.waterstation` — `com.purefect.waterstation`은 다른 Apple 팀에 등록돼 있어 사용 불가)
 - [ ] Google Play Console 가입 ($25, 1회, 개인 — 신분증 인증)
   - 개인 계정은 프로덕션 출시 전 **비공개 테스트: 테스터 12명 이상이 14일 연속 참여** 필수 → 매장 점주·직원·지인으로 테스터 12명을 미리 확보
-- [ ] `eas.json` `submit.production.ios`의 `YOUR_*` 값을 실제 Apple ID / ASC App ID / Team ID로 교체
+- [x] `eas.json` `submit.production.ios`에 ASC App ID·Team ID 입력 (Apple 로그인 이메일은 `eas submit` 때 직접 입력)
 - [ ] Google Play 서비스 계정 JSON 발급 → `google-play-service-account.json` (커밋 금지)
 
 ## 3. 심사용 준비물
@@ -47,18 +49,18 @@
 - [ ] **심사용 데모 계정** `appreview@joydrop.ph` — 심사 전용 매장 "JOY Drop Demo Store"(`00000000-0000-0000-0000-0000000000a1`)의 `store_owner`. 실제 매장 데이터가 보이지 않게 기존 `…0001` 매장은 쓰지 않음
   1. ✅ Supabase › Authentication › Users › Add user (Auto Confirm 체크) — 2026-12-08 생성
   2. ✅ SQL Editor에서 매장·`system_settings`·데모 고객 생성 후 `public.users`를 `store_owner` + 위 매장으로 연결
-  3. 앱에서 데모 주문 몇 건 입력 (대시보드·스크린샷용)
+  3. 앱에서 데모 주문 몇 건 입력 (대시보드·스크린샷용) — 용량 목록은 2026-12-08 실제 매장에서 복사함
   4. 심사 후 비밀번호 변경 또는 계정 정지
 - [x] **계정 삭제** — 설정 › Delete Account (요청 방식). 심사에서 "앱 안에서 즉시 삭제"를 요구하면 aquashop에 삭제 API를 추가해 자동 처리로 바꿀 것
 - [ ] 삭제 요청 메일(`etline226@gmail.com`)이 오면 30일 안에 Supabase Authentication › Users에서 삭제
-- [ ] Google Play: 데이터 보안(Data safety) 설문, 콘텐츠 등급 설문, 타깃 연령, 앱 액세스(데모 계정 기재)
+- [ ] Google Play: 데이터 보안(Data safety) 설문, 콘텐츠 등급 설문, 타깃 연령, 앱 액세스(데모 계정 기재) — 답은 STORE_LISTING.md B장
 
 ## 4. 스토어 등록 자료
 
-- [ ] 앱 아이콘: iOS 1024×1024 (알파 없음 ✅ 현재 충족), Play 512×512
+- [x] 앱 아이콘: iOS 1024×1024 (알파 없음), Play 512×512 → `store-assets/play-icon-512.png`
 - [ ] 스크린샷: iPhone 6.9" (1320×2868) 3장 이상, Android 폰 2장 이상 — 데모 계정으로 촬영 (실제 고객 이름·전화번호가 나오지 않게)
 - [ ] Play 그래픽 이미지 1024×500
-- [ ] 짧은/긴 설명, 키워드, 지원 URL, 카테고리(비즈니스)
+- [x] 짧은/긴 설명, 키워드, 지원 URL, 카테고리(비즈니스) → STORE_LISTING.md
 
 ## 5. 빌드 & 제출
 
@@ -74,6 +76,6 @@ eas submit --platform android --profile production
 
 ## 6. 스토어 빌드 직전에 할 것 (업데이트 경로 분리)
 
-- [ ] SDK 57 패치 업데이트 12개 (`npx expo install --fix`)
-- [ ] `runtimeVersion`을 `1.1.0`으로 (app.json, `ios/.../Supporting/Expo.plist`, `android/.../strings.xml`의 `expo_runtime_version`)
+- [x] SDK 57 패치 업데이트 12개 (`npx expo install --fix`)
+- [x] `runtimeVersion`을 `1.1.0`으로 (app.json, `ios/.../Supporting/Expo.plist`, `android/.../strings.xml`의 `expo_runtime_version`)
 - 이후 `npm run ota`는 스토어 앱(1.1.0)에만 전달되고, 지금의 Ad Hoc 설치본(1.0.0)은 더 이상 업데이트를 받지 않음 → 매장에 스토어 앱으로 갈아타도록 안내
