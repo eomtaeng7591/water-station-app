@@ -72,6 +72,8 @@ eas submit --platform android --profile production
 ```
 
 - [x] iOS 빌드 1.0.0 (1) 업로드·TestFlight 확인 → 2026-12-08 **심사 제출** (판매 국가: 필리핀만, 무료, 수동 출시). 승인되면 출시 전에 Unlisted 신청
+- [x] 2026-12-09 심사 승인 (Ready for Distribution) → 같은 날 Unlisted 배포 신청 제출 (필리핀, Business / POS). **Unlisted 승인 메일이 오기 전에는 "이 버전 출시" 누르지 말 것**
+- [ ] Unlisted 승인 → App Store Connect에서 출시 → 링크 `https://apps.apple.com/app/joy-drop-water-station/id6844414338` 를 매장에 전달
 - Android 첫 업로드는 Play Console에서 직접(AAB 업로드) 해야 서비스 계정 제출이 가능한 경우가 있음
 - `submit.production.android.track`은 현재 `internal` — 비공개 테스트(14일) → 프로덕션 순으로 승격
 
