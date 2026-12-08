@@ -86,8 +86,15 @@ export default function WeeklyChart() {
 
   const yGridLines = [0, 0.25, 0.5, 0.75, 1].map(ratio => ({
     y: PAD_TOP + (1 - ratio) * PLOT_H,
-    label: `₱${Math.round(maxVal * ratio / 1000)}k`,
+    label: formatAxis(maxVal * ratio),
   }));
+
+  // Axis label: ₱0, ₱200, ₱1.2k, ₱15k — never repeats the same label for different lines
+  function formatAxis(v: number): string {
+    if (v < 1000) return `₱${Math.round(v)}`;
+    if (v < 10000) return `₱${(v / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+    return `₱${Math.round(v / 1000)}k`;
+  }
 
   const showEvery = range === 7 ? 1 : range === 14 ? 2 : 5;
 

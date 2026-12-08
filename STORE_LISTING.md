@@ -11,7 +11,7 @@ App Store Connect와 Google Play Console에 그대로 붙여넣을 문구와 설
 | 항목 | 값 |
 |---|---|
 | 이름 (30자) | `JOY Drop` — 이미 쓰이고 있으면 `JOY Drop Water Station` |
-| 부제 (30자) | `Water refilling station manager` |
+| 부제 (30자) | `Water refill station manager` (28자) |
 | 번들 ID | `com.joydrop.waterstation` (Android 패키지는 `com.purefect.waterstation`) |
 | SKU | `joydrop-ios` (아무 고유값) |
 | 기본 언어 | English (U.S.) |
