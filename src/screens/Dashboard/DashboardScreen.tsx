@@ -4,8 +4,9 @@ import {
   ActivityIndicator, RefreshControl, Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { reportService, DailyStatsResult } from '../../services/reportService';
+import { creditService } from '../../services/creditService';
 import { TargetProgress } from '../../types';
 import { exportDailyCSV, exportDailyPDF, exportMonthlyCSV, exportMonthlyPDF } from '../../services/exportService';
 import { COLORS } from '../../constants';
@@ -41,12 +42,14 @@ function monthLabel(year: number, month: number) {
 }
 
 export default function DashboardScreen() {
+  const navigation = useNavigation<any>();
   const [activeTab, setActiveTab] = useState<Tab>('daily');
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [daily, setDaily] = useState<DailyStatsResult>({
-    walkin: 0, delivery: 0, total: 0, orderCount: 0, cash: 0, gcash: 0, maya: 0,
+    walkin: 0, delivery: 0, total: 0, orderCount: 0, cash: 0, gcash: 0, maya: 0, credit: 0, creditCollected: 0,
   });
+  const [owed, setOwed] = useState<{ total: number; customerCount: number } | null>(null);
   const [progress, setProgress] = useState<TargetProgress | null>(null);
 
   const [exportVisible, setExportVisible] = useState(false);
@@ -79,6 +82,12 @@ export default function DashboardScreen() {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+    // Loaded separately so a failure here never blanks the sales figures.
+    try {
+      setOwed(await creditService.getOutstandingSummary());
+    } catch (e) {
+      console.error(e);
     }
   }, []);
 
@@ -163,6 +172,26 @@ export default function DashboardScreen() {
             <Text style={[styles.splitValue, { color: COLORS.delivery }]}>₱{daily.delivery.toLocaleString()}</Text>
           </View>
         </View>
+
+        {owed && (
+          <TouchableOpacity
+            style={styles.owedCard}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate('Customers', { screen: 'CustomersList', params: { view: 'CREDIT' } })}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.owedLabel}>🧾 Credit Owed (unpaid)</Text>
+              <Text style={styles.owedValue}>₱{owed.total.toLocaleString()}</Text>
+              <Text style={styles.owedSub}>
+                {owed.customerCount === 0 ? 'No customers owe money' : `${owed.customerCount} customer${owed.customerCount === 1 ? '' : 's'}`}
+                {daily.credit > 0 || daily.creditCollected > 0
+                  ? `  ·  Today +₱${daily.credit.toLocaleString()} / collected ₱${daily.creditCollected.toLocaleString()}`
+                  : ''}
+              </Text>
+            </View>
+            <Text style={styles.owedArrow}>›</Text>
+          </TouchableOpacity>
+        )}
 
         {progress && (progress.daily_target > 0 || progress.monthly_target > 0) && (
           <TargetCard progress={progress} />
@@ -318,6 +347,7 @@ function DailyDetail({ data }: { data: DailyStatsResult }) {
   const cashPct = total > 0 ? (data.cash / total) * 100 : 0;
   const gcashPct = total > 0 ? (data.gcash / total) * 100 : 0;
   const mayaPct = total > 0 ? (data.maya / total) * 100 : 0;
+  const creditPct = total > 0 ? (data.credit / total) * 100 : 0;
 
   return (
     <View style={styles.detail}>
@@ -344,6 +374,14 @@ function DailyDetail({ data }: { data: DailyStatsResult }) {
       <PayBar label="Cash" value={data.cash} pct={cashPct} color={COLORS.cash} />
       <PayBar label="Gcash" value={data.gcash} pct={gcashPct} color={COLORS.ewallet} />
       <PayBar label="Maya" value={data.maya} pct={mayaPct} color="#0EA5E9" />
+      <PayBar label="Credit" value={data.credit} pct={creditPct} color={COLORS.credit} />
+      {data.credit > 0 && (
+        <Text style={styles.payNote}>Credit is included in Grand Total but not yet received.</Text>
+      )}
+      <View style={[styles.detailRow, { marginTop: 8 }]}>
+        <Text style={styles.detailKey}>Credit Collected Today</Text>
+        <Text style={[styles.detailVal, { color: COLORS.credit }]}>₱{data.creditCollected.toLocaleString()}</Text>
+      </View>
     </View>
   );
 }
@@ -404,6 +442,17 @@ const styles = StyleSheet.create({
   payBarFill: { height: '100%', borderRadius: 5 },
   payBarVal: { width: 64, fontSize: 11, color: COLORS.textSecondary, textAlign: 'right' },
   payBarPct: { width: 32, fontSize: 11, color: COLORS.textMuted, textAlign: 'right' },
+  payNote: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  // Credit owed card
+  owedCard: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#FBF1F5', borderRadius: 14, padding: 16,
+    borderWidth: 1, borderColor: '#E8C3D2', marginBottom: 12,
+  },
+  owedLabel: { fontSize: 12, fontWeight: '600', color: COLORS.credit, marginBottom: 4 },
+  owedValue: { fontSize: 22, fontWeight: '700', color: COLORS.credit },
+  owedSub: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  owedArrow: { fontSize: 28, color: COLORS.credit, marginLeft: 8 },
   // Target card
   targetCard: {
     backgroundColor: COLORS.surface, borderRadius: 14, padding: 16,

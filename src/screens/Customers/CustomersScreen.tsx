@@ -1,10 +1,10 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity,
   StyleSheet, RefreshControl, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { customerService } from '../../services/customerService';
 import { creditService } from '../../services/creditService';
 import { Customer } from '../../types';
@@ -16,7 +16,16 @@ type ViewMode = 'ALL' | 'CREDIT';
 
 export default function CustomersScreen() {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const [viewMode, setViewMode] = useState<ViewMode>('ALL');
+  // Dashboard's "Credit Owed" card opens this screen on the credit list.
+  useEffect(() => {
+    const requested = route.params?.view as ViewMode | undefined;
+    if (requested) {
+      setViewMode(requested);
+      navigation.setParams({ view: undefined });
+    }
+  }, [route.params?.view, navigation]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState('');
   const [tierFilter, setTierFilter] = useState<TierFilter>('ALL');

@@ -12,6 +12,10 @@ export const creditService = {
     if (error) throw new Error(error.message);
     return (data ?? []).map(r => ({ customer_id: r.customer_id, balance: Number(r.balance) }));
   },
+  async getOutstandingSummary(): Promise<{ total: number; customerCount: number }> {
+    const rows = await this.getCustomersWithBalance();
+    return { total: rows.reduce((sum, r) => sum + r.balance, 0), customerCount: rows.length };
+  },
   async getCustomerBalance(customerId: string): Promise<CreditBalance> {
     const { data, error } = await supabase
       .from('customer_credit_balances')

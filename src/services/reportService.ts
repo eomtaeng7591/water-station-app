@@ -11,6 +11,8 @@ export interface DailyStatsResult {
   cash: number;
   gcash: number;
   maya: number;
+  credit: number;
+  creditCollected: number;
 }
 
 function localDateStr(d: Date): string {
@@ -39,9 +41,14 @@ async function fetchOrdersInRange(startIso: string, endIso: string) {
 export const reportService = {
   async getDailyStats(): Promise<DailyStatsResult> {
     const { start, end } = dayRange(localDateStr(new Date()));
-    const rows = await fetchOrdersInRange(start, end);
+    const [rows, collectedRes] = await Promise.all([
+      fetchOrdersInRange(start, end),
+      supabase.from('credit_payments').select('amount').gte('paid_at', start).lt('paid_at', end),
+    ]);
+    if (collectedRes.error) throw new Error(collectedRes.error.message);
+    const creditCollected = (collectedRes.data ?? []).reduce((sum: number, r: any) => sum + Number(r.amount ?? 0), 0);
 
-    let walkin = 0, delivery = 0, cash = 0, gcash = 0, maya = 0;
+    let walkin = 0, delivery = 0, cash = 0, gcash = 0, maya = 0, credit = 0;
     rows.forEach((r: any) => {
       const amt = Number(r.total_amount ?? 0);
       if (r.order_type === 'walk_in') walkin += amt; else delivery += amt;
@@ -49,9 +56,10 @@ export const reportService = {
       if (method === 'cash') cash += amt;
       else if (method === 'gcash') gcash += amt;
       else if (method === 'maya') maya += amt;
+      else if (method === 'credit') credit += amt;
     });
 
-    return { walkin, delivery, total: walkin + delivery, orderCount: rows.length, cash, gcash, maya };
+    return { walkin, delivery, total: walkin + delivery, orderCount: rows.length, cash, gcash, maya, credit, creditCollected };
   },
 
   async getMonthlyStats(year: number, month: number): Promise<MonthlySummary> {
