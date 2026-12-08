@@ -585,7 +585,7 @@ export default function OrderScreen() {
               <View style={styles.containerChipRow}>
                 <TouchableOpacity
                   style={[styles.containerChip, !selectedContainerType && styles.containerChipActive]}
-                  onPress={() => { if (selectedContainerType) setQuantity(''); setSelectedContainerType(null); }}
+                  onPress={() => { if (selectedContainerType) { setQuantity(''); setCreditFlowActive(false); } setSelectedContainerType(null); }}
                 >
                   <Text style={[styles.containerChipText, !selectedContainerType && styles.containerChipTextActive]}>
                     Store Price
@@ -598,7 +598,7 @@ export default function OrderScreen() {
                     <TouchableOpacity
                       key={ct.container_type_id}
                       style={[styles.containerChip, active && styles.containerChipActive]}
-                      onPress={() => { if (!active) setQuantity(''); setSelectedContainerType(ct); }}
+                      onPress={() => { if (!active) { setQuantity(''); setCreditFlowActive(false); } setSelectedContainerType(ct); }}
                     >
                       <Text style={[styles.containerChipText, active && styles.containerChipTextActive]}>
                         {ct.label}{price !== null ? ` · ₱${price}` : ''}
